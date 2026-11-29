@@ -523,6 +523,11 @@ export default function DashboardPage() {
                         Resume
                       </Button>
                     )}
+                    <Link href={`/posts/${p.id}?edit=1`}>
+                      <Button size="sm" variant="outline">
+                        Edit
+                      </Button>
+                    </Link>
                     <Button
                       size="sm"
                       variant="destructive"

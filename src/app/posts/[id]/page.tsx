@@ -2,7 +2,7 @@
 
 import React, { use, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   MapPin,
@@ -13,6 +13,8 @@ import {
   FileText,
   HandCoins,
   PackageCheck,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth, useLanguage } from "@/components/providers/AppProviders";
@@ -25,6 +27,7 @@ import type { Post } from "@/types";
 export default function PostDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { lang, t } = useLanguage();
@@ -41,6 +44,16 @@ export default function PostDetailsPage({ params }: { params: Promise<{ id: stri
   const [submittingPledge, setSubmittingPledge] = useState(false);
   const [submittingReport, setSubmittingReport] = useState(false);
   const [startingChat, setStartingChat] = useState(false);
+
+  const [isEditing, setIsEditing] = useState(searchParams.get("edit") === "1");
+  const [editTitle, setEditTitle] = useState<string | null>(null);
+  const [editDesc, setEditDesc] = useState<string | null>(null);
+  const [editExchangeFor, setEditExchangeFor] = useState<string | null>(null);
+  const [editCity, setEditCity] = useState<string | null>(null);
+  const [editArea, setEditArea] = useState<string | null>(null);
+  const [editUrgency, setEditUrgency] = useState<Post["urgency"] | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingPost, setDeletingPost] = useState(false);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["post", id],
@@ -335,8 +348,148 @@ export default function PostDetailsPage({ params }: { params: Promise<{ id: stri
                   <span>{startingChat ? "Opening..." : t.common.messageAuthor}</span>
                 </Button>
               )}
+
+              {isOwner && (
+                <div className="space-y-2 border-t border-slate-100 pt-3">
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => setIsEditing((prev) => !prev)}
+                  >
+                    <Pencil className="h-4 w-4" />
+                    <span>{isEditing ? "Cancel Edit" : "Edit Post"}</span>
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    className="w-full"
+                    disabled={deletingPost}
+                    onClick={async () => {
+                      if (!window.confirm("Are you sure you want to delete this post?")) return;
+                      setDeletingPost(true);
+                      setActionErr(null);
+                      try {
+                        await apiFetch(`/posts/${post.id}`, { method: "DELETE" });
+                        await queryClient.invalidateQueries({ queryKey: ["my-posts"] });
+                        await queryClient.invalidateQueries({ queryKey: ["posts"] });
+                        router.push("/dashboard");
+                      } catch (err) {
+                        setActionErr(err instanceof ApiError ? err.message : "Failed to delete post");
+                        setDeletingPost(false);
+                      }
+                    }}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    <span>{deletingPost ? "Deleting..." : "Delete Post"}</span>
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
+
+          {isOwner && isEditing && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Edit Your Post</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setSavingEdit(true);
+                    setActionMsg(null);
+                    setActionErr(null);
+                    try {
+                      await apiFetch(`/posts/${post.id}`, {
+                        method: "PATCH",
+                        body: JSON.stringify({
+                          title: (editTitle ?? post.title).trim(),
+                          description: (editDesc ?? post.description).trim(),
+                          exchange_for:
+                            post.post_type === "exchange_offer" || post.post_type === "exchange_request"
+                              ? (editExchangeFor ?? post.exchange_for ?? "").trim() || null
+                              : undefined,
+                          location_city: (editCity ?? post.location_city).trim(),
+                          location_area: (editArea ?? post.location_area ?? "").trim() || null,
+                          urgency: editUrgency ?? post.urgency,
+                        }),
+                      });
+                      await queryClient.invalidateQueries({ queryKey: ["post", id] });
+                      await queryClient.invalidateQueries({ queryKey: ["my-posts"] });
+                      setIsEditing(false);
+                      setActionMsg("Post updated successfully.");
+                    } catch (err) {
+                      setActionErr(err instanceof ApiError ? err.message : "Failed to update post");
+                    } finally {
+                      setSavingEdit(false);
+                    }
+                  }}
+                  className="space-y-3"
+                >
+                  <div>
+                    <label className="mb-1 block text-xs font-medium">Title</label>
+                    <Input
+                      required
+                      minLength={5}
+                      value={editTitle ?? post.title}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium">Description</label>
+                    <Textarea
+                      required
+                      minLength={10}
+                      rows={4}
+                      value={editDesc ?? post.description}
+                      onChange={(e) => setEditDesc(e.target.value)}
+                    />
+                  </div>
+                  {(post.post_type === "exchange_offer" || post.post_type === "exchange_request") && (
+                    <div>
+                      <label className="mb-1 block text-xs font-medium">Exchange For</label>
+                      <Input
+                        value={editExchangeFor ?? post.exchange_for ?? ""}
+                        onChange={(e) => setEditExchangeFor(e.target.value)}
+                      />
+                    </div>
+                  )}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-medium">City</label>
+                      <Input
+                        required
+                        value={editCity ?? post.location_city}
+                        onChange={(e) => setEditCity(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium">Area</label>
+                      <Input
+                        value={editArea ?? post.location_area ?? ""}
+                        onChange={(e) => setEditArea(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium">Urgency</label>
+                    <select
+                      value={editUrgency ?? post.urgency}
+                      onChange={(e) => setEditUrgency(e.target.value as Post["urgency"])}
+                      className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                    >
+                      <option value="low">{t.urgency.low}</option>
+                      <option value="medium">{t.urgency.medium}</option>
+                      <option value="high">{t.urgency.high}</option>
+                      <option value="critical">{t.urgency.critical}</option>
+                    </select>
+                  </div>
+                  <Button type="submit" className="w-full" disabled={savingEdit}>
+                    {savingEdit ? "Saving..." : "Save Changes"}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          )}
 
           {actionMsg && (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
