@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CheckCircle2, Clock, Flag, ShieldAlert, XCircle } from "lucide-react";
+import { ArrowLeft, Ban, CheckCircle2, Clock, Flag, ShieldAlert, Trash2, XCircle } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/components/providers/AppProviders";
 import { Badge } from "@/components/ui/badge";
@@ -175,6 +175,24 @@ export default function AdminComplaintsPage() {
                         </>
                       )}
                     </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {r.target_user_id && (
+                      <Link href={`/admin?section=users&highlight=${r.target_user_id}`}>
+                        <Button size="sm" variant="outline" className="border-rose-200 text-rose-700 hover:bg-rose-50">
+                          <Ban className="h-3.5 w-3.5" />
+                          <span>Ban / Manage User</span>
+                        </Button>
+                      </Link>
+                    )}
+                    {r.target_post_id && (
+                      <Link href={`/admin?section=posts&highlight=${r.target_post_id}`}>
+                        <Button size="sm" variant="outline" className="border-amber-200 text-amber-800 hover:bg-amber-50">
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Delete / Manage Post</span>
+                        </Button>
+                      </Link>
+                    )}
                   </div>
                 </div>
 

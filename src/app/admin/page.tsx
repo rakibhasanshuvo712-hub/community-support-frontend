@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, CheckCircle2, ShieldAlert, Trash2 } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api";
@@ -10,10 +11,20 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
-export default function AdminDashboardPage() {
+type AdminSection = "reports" | "users" | "posts" | "actions";
+
+function AdminDashboardContent() {
+  const searchParams = useSearchParams();
+  const initialParam = searchParams.get("section") || searchParams.get("tab");
+  const initialSection: AdminSection =
+    initialParam === "users" || initialParam === "posts" || initialParam === "actions" || initialParam === "reports"
+      ? initialParam
+      : "reports";
+  const highlightId = searchParams.get("highlight") || "";
+
   const queryClient = useQueryClient();
   const { user, isLoading } = useAuth();
-  const [section, setSection] = useState<"reports" | "users" | "posts" | "actions">("reports");
+  const [section, setSection] = useState<AdminSection>(initialSection);
   const [actionNote, setActionNote] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -244,8 +255,14 @@ export default function AdminDashboardPage() {
           <CardContent className="space-y-3">
             {(users?.users ?? []).map((u) => {
               const uid = String(u.id);
+              const isHighlighted = highlightId === uid;
               return (
-                <div key={uid} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
+                <div
+                  key={uid}
+                  className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 ${
+                    isHighlighted ? "border-rose-400 bg-rose-50/50 ring-2 ring-rose-200" : ""
+                  }`}
+                >
                   <div>
                     <p className="text-sm font-semibold">{String(u.full_name)}</p>
                     <p className="text-xs text-slate-500">
@@ -301,8 +318,14 @@ export default function AdminDashboardPage() {
           <CardContent className="space-y-3">
             {(posts?.posts ?? []).map((p) => {
               const pid = String(p.id);
+              const isHighlighted = highlightId === pid;
               return (
-                <div key={pid} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
+                <div
+                  key={pid}
+                  className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 ${
+                    isHighlighted ? "border-rose-400 bg-rose-50/50 ring-2 ring-rose-200" : ""
+                  }`}
+                >
                   <div>
                     <p className="text-sm font-semibold">{String(p.title)}</p>
                     <p className="text-xs text-slate-500">
@@ -385,5 +408,13 @@ export default function AdminDashboardPage() {
         </Card>
       )}
     </div>
+  );
+}
+
+export default function AdminDashboardPage() {
+  return (
+    <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-10">Loading admin console...</div>}>
+      <AdminDashboardContent />
+    </Suspense>
   );
 }
