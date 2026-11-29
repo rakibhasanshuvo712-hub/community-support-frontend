@@ -58,8 +58,13 @@ export default function HomePage() {
   const { lang, t } = useLanguage();
 
   const { data: latestData, isLoading } = useQuery({
-    queryKey: ["posts", "home-latest"],
-    queryFn: () => apiFetch<{ posts: Post[] }>("/posts?limit=6&sort=latest"),
+    queryKey: ["posts", "home-latest-donation"],
+    queryFn: () => apiFetch<{ posts: Post[] }>("/posts?section=donation&limit=6&sort=latest"),
+  });
+
+  const { data: exchangeData, isLoading: exchangeLoading } = useQuery({
+    queryKey: ["posts", "home-latest-exchange"],
+    queryFn: () => apiFetch<{ posts: Post[] }>("/posts?section=exchange&limit=3&sort=latest"),
   });
 
   const { data: catData } = useQuery({
@@ -371,6 +376,52 @@ export default function HomePage() {
             ))}
           </div>
         )}
+      </section>
+
+      {/* Latest Exchanges Section (Separate from Donations) */}
+      <section className="border-t border-violet-100 bg-gradient-to-b from-violet-50/40 to-white py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-6 flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-bold text-slate-900">
+                {lang === "bn" ? "সাম্প্রতিক বিনিময় (Exchange)" : "Latest Exchanges"}
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                {lang === "bn"
+                  ? "অনুদান থেকে আলাদা — সরাসরি পণ্য ও সেবা বিনিময় পোস্টসমূহ"
+                  : "Separate from donations — swap items or respond to exchange requests"}
+              </p>
+            </div>
+            <Link href="/exchange" className="text-sm font-medium text-violet-700 hover:underline">
+              {lang === "bn" ? "সব বিনিময় দেখুন" : "Explore Exchange"} →
+            </Link>
+          </div>
+
+          {exchangeLoading ? (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="h-72 animate-pulse rounded-2xl bg-violet-100/60" />
+              ))}
+            </div>
+          ) : !exchangeData?.posts || exchangeData.posts.length === 0 ? (
+            <Card className="border-dashed border-violet-200 p-8 text-center">
+              <p className="text-slate-600">
+                {lang === "bn" ? "এখনো কোনো বিনিময় পোস্ট নেই।" : "No exchange posts yet."}
+              </p>
+              <Link href="/create?type=exchange_offer">
+                <Button className="mt-4 bg-violet-700 hover:bg-violet-800">
+                  {lang === "bn" ? "বিনিময় পোস্ট করুন" : "Post an Exchange"}
+                </Button>
+              </Link>
+            </Card>
+          ) : (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {exchangeData.posts.map((post) => (
+                <PostCard key={post.id} post={post} />
+              ))}
+            </div>
+          )}
+        </div>
       </section>
     </div>
   );

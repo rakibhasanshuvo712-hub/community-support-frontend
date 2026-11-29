@@ -180,7 +180,17 @@ export default function PostDetailsPage({ params }: { params: Promise<{ id: stri
 
             <CardHeader>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant={post.post_type === "donation_offer" ? "default" : "info"}>
+                <Badge
+                  variant={
+                    post.post_type === "donation_offer"
+                      ? "default"
+                      : post.post_type === "help_request"
+                        ? "info"
+                        : post.post_type === "exchange_offer"
+                          ? "secondary"
+                          : "warning"
+                  }
+                >
                   {t.postTypes[post.post_type]}
                 </Badge>
                 <Badge variant="outline">{t.donationTypes[post.donation_type]}</Badge>
@@ -211,6 +221,15 @@ export default function PostDetailsPage({ params }: { params: Promise<{ id: stri
               )}
 
               <p className="whitespace-pre-line text-slate-700 leading-relaxed">{post.description}</p>
+
+              {(post.post_type === "exchange_offer" || post.post_type === "exchange_request") && post.exchange_for && (
+                <div className="rounded-xl border border-violet-200 bg-violet-50/80 p-4 text-sm text-violet-950">
+                  <span className="font-semibold">
+                    {post.post_type === "exchange_offer" ? "Looking for in exchange: " : "Offering in exchange: "}
+                  </span>
+                  <span>{post.exchange_for}</span>
+                </div>
+              )}
 
               {post.donation_type === "money" && (
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
@@ -336,9 +355,11 @@ export default function PostDetailsPage({ params }: { params: Promise<{ id: stri
                 <CardTitle className="text-base">
                   {post.donation_type === "money"
                     ? "Make a Direct Monetary Pledge"
-                    : post.post_type === "help_request"
-                      ? "Offer to Donate"
-                      : "Request This Item"}
+                    : post.post_type === "exchange_offer" || post.post_type === "exchange_request"
+                      ? "Propose an Exchange"
+                      : post.post_type === "help_request"
+                        ? "Offer to Donate"
+                        : "Request This Item"}
                 </CardTitle>
               </CardHeader>
               <CardContent>

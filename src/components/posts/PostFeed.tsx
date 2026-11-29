@@ -12,18 +12,20 @@ import { Input } from "@/components/ui/input";
 import type { Category, Post } from "@/types";
 
 interface PostFeedProps {
-  defaultPostType?: "donation_offer" | "help_request";
+  defaultPostType?: "donation_offer" | "help_request" | "exchange_offer" | "exchange_request" | "exchange";
+  section?: "donation" | "exchange";
   title: string;
   subtitle: string;
 }
 
-export function PostFeed({ defaultPostType, title, subtitle }: PostFeedProps) {
+export function PostFeed({ defaultPostType, section, title, subtitle }: PostFeedProps) {
   const searchParams = useSearchParams();
   const initialCategory = searchParams.get("category") ?? "";
   const { lang, t } = useLanguage();
   const [q, setQ] = useState("");
   const [city, setCity] = useState("");
   const [categoryId, setCategoryId] = useState(initialCategory);
+  const [exchangeType, setExchangeType] = useState<"" | "exchange_offer" | "exchange_request">("");
   const [donationType, setDonationType] = useState("");
   const [urgency, setUrgency] = useState("");
   const [sort, setSort] = useState<"latest" | "urgent" | "relevant">("latest");
@@ -35,10 +37,16 @@ export function PostFeed({ defaultPostType, title, subtitle }: PostFeedProps) {
   });
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["posts", defaultPostType, q, city, categoryId, donationType, urgency, sort, page],
+    queryKey: ["posts", defaultPostType, section, exchangeType, q, city, categoryId, donationType, urgency, sort, page],
     queryFn: () => {
       const params = new URLSearchParams();
-      if (defaultPostType) params.set("post_type", defaultPostType);
+      if (section === "exchange") {
+        params.set("post_type", exchangeType || "exchange");
+      } else if (defaultPostType) {
+        params.set("post_type", defaultPostType);
+      } else if (section) {
+        params.set("section", section);
+      }
       if (q.trim()) params.set("q", q.trim());
       if (city.trim()) params.set("city", city.trim());
       if (categoryId) params.set("category_id", categoryId);
@@ -59,6 +67,33 @@ export function PostFeed({ defaultPostType, title, subtitle }: PostFeedProps) {
       <div className="mb-8">
         <h1 className="text-3xl font-bold tracking-tight text-slate-900">{title}</h1>
         <p className="mt-1.5 text-slate-600">{subtitle}</p>
+        {section === "exchange" && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {(
+              [
+                ["", lang === "bn" ? "সব বিনিময়" : "All Exchanges"],
+                ["exchange_offer", t.postTypes.exchange_offer],
+                ["exchange_request", t.postTypes.exchange_request],
+              ] as const
+            ).map(([val, label]) => (
+              <button
+                key={val || "all"}
+                type="button"
+                onClick={() => {
+                  setExchangeType(val);
+                  setPage(1);
+                }}
+                className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                  exchangeType === val
+                    ? "bg-violet-700 text-white"
+                    : "border border-violet-200 bg-white text-violet-800 hover:bg-violet-50"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Filters */}

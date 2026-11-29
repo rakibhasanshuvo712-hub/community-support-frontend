@@ -37,6 +37,7 @@ export function Navbar() {
   const navLinks = [
     { href: "/donations", label: t.nav.donations },
     { href: "/requests", label: t.nav.requests },
+    { href: "/exchange", label: t.nav.exchange },
     { href: "/complain", label: t.nav.complain },
     { href: "/about", label: t.nav.about },
   ];
@@ -109,12 +110,19 @@ export function Navbar() {
                 </Button>
               </Link>
               {user.role === "admin" && (
-                <Link href="/admin">
-                  <Button variant="secondary" size="sm">
-                    <ShieldAlert className="h-4 w-4" />
-                    <span>{t.nav.admin}</span>
-                  </Button>
-                </Link>
+                <>
+                  <Link href="/admin">
+                    <Button variant="secondary" size="sm">
+                      <ShieldAlert className="h-4 w-4" />
+                      <span>{t.nav.admin}</span>
+                    </Button>
+                  </Link>
+                  <Link href="/admin/complaints">
+                    <Button variant="outline" size="sm" className="border-rose-200 text-rose-700 hover:bg-rose-50">
+                      <span>{t.nav.complaints}</span>
+                    </Button>
+                  </Link>
+                </>
               )}
               <Link
                 href="/profile"
@@ -210,9 +218,14 @@ export function Navbar() {
                   {t.nav.messages}
                 </Link>
                 {user.role === "admin" && (
-                  <Link href="/admin" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
-                    {t.nav.admin}
-                  </Link>
+                  <>
+                    <Link href="/admin" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+                      {t.nav.admin}
+                    </Link>
+                    <Link href="/admin/complaints" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50">
+                      {t.nav.complaints}
+                    </Link>
+                  </>
                 )}
                 <button
                   onClick={() => {

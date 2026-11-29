@@ -15,11 +15,12 @@ import { Input, Textarea } from "@/components/ui/input";
 import type { Category, Post } from "@/types";
 
 const createPostSchema = z.object({
-  post_type: z.enum(["donation_offer", "help_request"]),
+  post_type: z.enum(["donation_offer", "help_request", "exchange_offer", "exchange_request"]),
   donation_type: z.enum(["item", "money", "service"]),
   category_id: z.string().trim().min(1, "Please select a category"),
   title: z.string().trim().min(5).max(180),
   description: z.string().trim().min(10).max(5000),
+  exchange_for: z.string().max(200).optional(),
   quantity: z.string().optional(),
   unit: z.string().max(40).optional(),
   amount: z.string().optional(),
@@ -65,7 +66,9 @@ export default function CreatePostPage() {
   });
 
   const selectedCategoryId = watch("category_id");
+  const postType = watch("post_type");
   const donationType = watch("donation_type");
+  const isExchange = postType === "exchange_offer" || postType === "exchange_request";
   const selectedCategory = catData?.categories.find((c) => c.id === selectedCategoryId);
 
   if (!authLoading && !user) {
@@ -137,6 +140,8 @@ export default function CreatePostPage() {
                 >
                   <option value="donation_offer">{t.postTypes.donation_offer}</option>
                   <option value="help_request">{t.postTypes.help_request}</option>
+                  <option value="exchange_offer">{t.postTypes.exchange_offer}</option>
+                  <option value="exchange_request">{t.postTypes.exchange_request}</option>
                 </select>
               </div>
 
@@ -152,6 +157,28 @@ export default function CreatePostPage() {
                 </select>
               </div>
             </div>
+
+            {isExchange && (
+              <div>
+                <label className="mb-1 block text-sm font-medium text-violet-900">
+                  {postType === "exchange_offer"
+                    ? lang === "bn"
+                      ? "বিনিময়ে কী চান?"
+                      : "What would you like in exchange?"
+                    : lang === "bn"
+                      ? "বিনিময়ে কী দিতে পারবেন?"
+                      : "What can you offer in exchange?"}
+                </label>
+                <Input
+                  {...register("exchange_for")}
+                  placeholder={
+                    postType === "exchange_offer"
+                      ? "e.g. Looking for HSC Physics book or winter blanket"
+                      : "e.g. Can offer a study lamp or 2 hours of tutoring"
+                  }
+                />
+              </div>
+            )}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>

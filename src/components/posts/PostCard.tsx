@@ -19,6 +19,16 @@ export function PostCard({ post }: { post: Post }) {
   const categoryName = lang === "bn" ? post.category?.name_bn : post.category?.name_en;
   const coverUrl = post.images?.[0]?.url;
 
+  const isExchange = post.post_type === "exchange_offer" || post.post_type === "exchange_request";
+  const postBadgeVariant =
+    post.post_type === "donation_offer"
+      ? "default"
+      : post.post_type === "help_request"
+        ? "info"
+        : post.post_type === "exchange_offer"
+          ? "secondary"
+          : "warning";
+
   return (
     <Link href={`/posts/${post.id}`} className="group block h-full">
       <Card className="flex h-full flex-col overflow-hidden rounded-2xl border-slate-200/90 bg-white transition-all duration-200 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-lg hover:shadow-emerald-950/5">
@@ -26,7 +36,9 @@ export function PostCard({ post }: { post: Post }) {
           className={
             post.post_type === "donation_offer"
               ? "h-1 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500"
-              : "h-1 w-full bg-gradient-to-r from-sky-500 via-indigo-500 to-violet-500"
+              : post.post_type === "help_request"
+                ? "h-1 w-full bg-gradient-to-r from-sky-500 via-indigo-500 to-violet-500"
+                : "h-1 w-full bg-gradient-to-r from-violet-500 via-fuchsia-500 to-amber-500"
           }
         />
         {coverUrl ? (
@@ -40,7 +52,7 @@ export function PostCard({ post }: { post: Post }) {
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-900/35 via-transparent to-transparent" />
             <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
-              <Badge variant={post.post_type === "donation_offer" ? "default" : "info"} className="shadow-sm">
+              <Badge variant={postBadgeVariant} className="shadow-sm">
                 {t.postTypes[post.post_type]}
               </Badge>
               <Badge variant={urgencyVariant[post.urgency]} className="shadow-sm">
@@ -58,7 +70,7 @@ export function PostCard({ post }: { post: Post }) {
               <Package className="h-9 w-9 opacity-80" />
             )}
             <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
-              <Badge variant={post.post_type === "donation_offer" ? "default" : "info"}>
+              <Badge variant={postBadgeVariant}>
                 {t.postTypes[post.post_type]}
               </Badge>
               <Badge variant={urgencyVariant[post.urgency]}>{t.urgency[post.urgency]}</Badge>
@@ -79,6 +91,14 @@ export function PostCard({ post }: { post: Post }) {
 
         <CardContent className="mt-auto flex flex-col gap-3 pt-0">
           <p className="line-clamp-2 text-sm text-slate-600">{post.description}</p>
+          {isExchange && post.exchange_for && (
+            <div className="rounded-lg border border-violet-200 bg-violet-50/80 px-2.5 py-1.5 text-xs font-medium text-violet-900">
+              <span className="font-semibold">
+                {post.post_type === "exchange_offer" ? "In exchange for: " : "Offering in return: "}
+              </span>
+              <span className="line-clamp-1">{post.exchange_for}</span>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
             <span className="inline-flex items-center gap-1">

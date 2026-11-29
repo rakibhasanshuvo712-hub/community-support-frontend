@@ -47,11 +47,12 @@ export interface PrivateDocument {
 export interface Post {
   id: string;
   author_id: string;
-  post_type: "donation_offer" | "help_request";
+  post_type: "donation_offer" | "help_request" | "exchange_offer" | "exchange_request";
   donation_type: "money" | "item" | "service";
   category_id: string;
   title: string;
   description: string;
+  exchange_for?: string | null;
   quantity?: number | null;
   unit?: string | null;
   amount?: number | null;
@@ -93,7 +94,7 @@ export interface Claim {
   id: string;
   post_id: string;
   claimant_id: string;
-  claim_type: "offer_to_donate" | "request_item";
+  claim_type: "offer_to_donate" | "request_item" | "offer_to_exchange";
   message?: string | null;
   quantity_offered?: number | null;
   status: "pending" | "accepted" | "rejected" | "cancelled" | "completed";
