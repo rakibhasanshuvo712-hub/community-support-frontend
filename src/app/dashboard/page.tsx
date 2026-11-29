@@ -37,9 +37,11 @@ interface ReportItem {
 interface ApplinkStatus {
   features_enabled: boolean;
   otp_enabled: boolean;
+  subscription_enabled?: boolean;
   delivery_reports_enabled: boolean;
   sms_transport_mode: "mock" | "live" | "disabled";
   otp_transport_mode: "mock" | "live" | "disabled";
+  subscription_transport_mode?: "mock" | "live" | "disabled";
   binding: {
     masked_msisdn: string;
     subscription_status: string;
@@ -270,6 +272,33 @@ export default function DashboardPage() {
       await apiFetch("/profiles/me/avatar", { method: "POST", body: fd });
       await refreshUser();
       setFeedback("Avatar updated.");
+    });
+  };
+
+  const handleSubscribeSms = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await runAction("sms-subscribe", async () => {
+      const consentWording =
+        "I consent to subscribe to Sahayata SMS alerts (post confirmations and claim-acceptance alerts) via Banglalink Applink. Standard Applink operator subscription charges apply.";
+      const res = await apiFetch<{
+        subscribed: boolean;
+        demo_mode: boolean;
+        masked_msisdn: string;
+        subscription_status: string;
+      }>("/applink/binding/subscribe", {
+        method: "POST",
+        body: JSON.stringify({
+          phone: otpPhone,
+          consent: otpConsent,
+          consent_wording: consentWording,
+        }),
+      });
+      void queryClient.invalidateQueries({ queryKey: ["applink-status"] });
+      setFeedback(
+        res.demo_mode
+          ? `Demo mode — simulated subscription (${res.subscription_status}) for ${res.masked_msisdn}.`
+          : `Subscribed ${res.masked_msisdn} to Sahayata SMS alerts (${res.subscription_status}).`
+      );
     });
   };
 
@@ -1033,9 +1062,41 @@ export default function DashboardPage() {
                       </div>
                     </form>
                   )
+                ) : applinkStatus.subscription_enabled ? (
+                  <form onSubmit={handleSubscribeSms} className="space-y-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-medium">
+                        Banglalink Number (SMS Alerts Subscription)
+                      </label>
+                      <Input
+                        required
+                        value={otpPhone}
+                        onChange={(e) => setOtpPhone(e.target.value)}
+                        placeholder="019XXXXXXXX"
+                      />
+                    </div>
+                    <label className="flex items-start gap-2 text-xs text-slate-600">
+                      <input
+                        type="checkbox"
+                        checked={otpConsent}
+                        onChange={(e) => setOtpConsent(e.target.checked)}
+                        className="mt-0.5 h-4 w-4"
+                      />
+                      <span>
+                        I consent to subscribe to Sahayata SMS alerts (when I create a post or my claim is accepted) via Banglalink Applink. Carrier subscription fees apply per your Applink plan; you can opt out anytime.
+                      </span>
+                    </label>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={!otpConsent || pendingActionId === "sms-subscribe"}
+                    >
+                      {pendingActionId === "sms-subscribe" ? "Subscribing..." : "Subscribe to SMS Alerts"}
+                    </Button>
+                  </form>
                 ) : (
                   <p className="text-xs text-slate-500">
-                    Live OTP subscription activation is currently disabled pending Applink approval.
+                    Live subscription activation is currently disabled pending Applink approval.
                   </p>
                 )}
               </CardContent>
